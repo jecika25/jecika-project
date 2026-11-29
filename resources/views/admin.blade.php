@@ -92,16 +92,31 @@
                         <img src="{{ asset('assets-admin/images/avatar/avatar-1.jpg') }}" alt="Admin Avatar" class="rounded-circle">
                     </div>
                     <div class="d-none d-lg-block text-start">
-                        <div class="fw-semibold text-dark lh-sm" style="font-size: 13px;">Administrator</div>
-                        <small class="text-muted" style="font-size: 11px;">Admin Nala</small>
+                        <div class="fw-semibold text-dark lh-sm" style="font-size: 13px;">{{ Auth::user()->name ?? 'Administrator' }}</div>
+                        <span class="badge bg-primary-subtle text-primary fw-semibold" style="font-size: 10px;">Role: {{ Auth::user()->role ?? 'Admin' }}</span>
                     </div>
                 </a>
-                <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-2">
-                    <li><h6 class="dropdown-header">Kelola Akun</h6></li>
-                    <li><a class="dropdown-item d-flex align-items-center gap-2" href="#"><i class="ti ti-user"></i> Profil</a></li>
-                    <li><a class="dropdown-item d-flex align-items-center gap-2" href="#"><i class="ti ti-settings"></i> Pengaturan</a></li>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-2 p-2" style="min-width: 220px;">
+                    <li><h6 class="dropdown-header text-uppercase fs-7 mb-0">{{ Auth::user()->name ?? 'Akun Pengguna' }}</h6></li>
+                    <li>
+                        <div class="px-3 py-1">
+                            <span class="badge bg-success-subtle text-success">Role: {{ Auth::user()->role ?? 'Admin' }}</span>
+                            @if(session('last_login'))
+                                <div class="text-muted mt-1" style="font-size: 11px;"><i class="ti ti-clock"></i> Login: {{ session('last_login') }}</div>
+                            @endif
+                        </div>
+                    </li>
                     <li><hr class="dropdown-divider"></li>
-                    <li><a class="dropdown-item text-danger d-flex align-items-center gap-2" href="{{ route('guest.home') }}"><i class="ti ti-logout"></i> Keluar ke Home</a></li>
+                    <li><a class="dropdown-item d-flex align-items-center gap-2" href="{{ route('guest.home') }}" target="_blank"><i class="ti ti-world"></i> Halaman Publik</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <form method="POST" action="{{ route('logout') }}" class="m-0">
+                            @csrf
+                            <button type="submit" class="dropdown-item text-danger d-flex align-items-center gap-2">
+                                <i class="ti ti-logout"></i> Logout (Keluar)
+                            </button>
+                        </form>
+                    </li>
                 </ul>
             </div>
         </div>
@@ -196,7 +211,7 @@
         <div class="p-3 border-top mt-auto logo-text">
             <div class="d-flex align-items-center gap-2">
                 <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1">Online</span>
-                <small class="text-muted">Versi UAS 1.0</small>
+                <small class="text-muted">Role: <strong class="text-dark">{{ Auth::user()->role ?? 'Admin' }}</strong></small>
             </div>
         </div>
     </aside>

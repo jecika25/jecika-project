@@ -85,7 +85,7 @@
         <div class="p-3 border-top mt-auto logo-text">
             <div class="d-flex align-items-center gap-2">
                 <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1">Online</span>
-                <small class="text-muted">Versi UAS 1.0</small>
+                <small class="text-muted">Role: <strong class="text-dark">{{ Auth::user()->role ?? 'Admin' }}</strong></small>
             </div>
         </div>
     </aside>

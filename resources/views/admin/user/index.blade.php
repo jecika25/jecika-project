@@ -86,6 +86,7 @@
                                 <th style="width: 60px;">#</th>
                                 <th>Nama Pengguna</th>
                                 <th>Email</th>
+                                <th>Role</th>
                                 <th>Terdaftar Pada</th>
                                 <th class="text-end" style="width: 140px;">Aksi</th>
                             </tr>
@@ -109,6 +110,13 @@
                                         <a href="mailto:{{ $u->email }}" class="text-decoration-none text-body">
                                             <i class="ti ti-mail text-muted me-1"></i>{{ $u->email }}
                                         </a>
+                                    </td>
+                                    <td>
+                                        @if($u->role === 'Admin')
+                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1"><i class="ti ti-shield-check me-1"></i>Admin</span>
+                                        @else
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1"><i class="ti ti-user me-1"></i>Pelanggan</span>
+                                        @endif
                                     </td>
                                     <td>
                                         <span class="text-muted small">

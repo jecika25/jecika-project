@@ -92,6 +92,18 @@
                                     @enderror
                                 </div>
 
+                                <!-- Role -->
+                                <div class="mb-3">
+                                    <label for="role" class="form-label fw-semibold">Role / Hak Akses <span class="text-danger">*</span></label>
+                                    <select name="role" id="role" class="form-select @error('role') is-invalid @enderror" required>
+                                        <option value="Admin" {{ old('role', $user->role) === 'Admin' ? 'selected' : '' }}>Admin (Pengelola Sistem)</option>
+                                        <option value="Pelanggan" {{ old('role', $user->role) === 'Pelanggan' ? 'selected' : '' }}>Pelanggan (Customer)</option>
+                                    </select>
+                                    @error('role')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+
                                 <div class="row g-3 mb-4">
                                     <!-- Password -->
                                     <div class="col-12 col-md-6">

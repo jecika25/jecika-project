@@ -147,6 +147,53 @@ class MenuCateringController extends Controller
         return redirect()->route('admin.menu.index')->with('success', 'Menu catering berhasil diperbarui!');
     }
 
+    public function guestIndex()
+    {
+        $query = DB::table('menu_caterings');
+
+        if (request()->filled('q')) {
+            $search = request()->q;
+            $query->where(function ($q) use ($search) {
+                $q->where('nama_menu', 'like', "%{$search}%")
+                  ->orWhere('deskripsi', 'like', "%{$search}%");
+            });
+        }
+
+        if (request()->filled('kategori') && request()->kategori !== 'all') {
+            $query->where('kategori', request()->kategori);
+        }
+
+        $menus = $query->orderBy('kategori')->orderBy('nama_menu')->get();
+
+        $menus->transform(function ($menu) {
+            if ($menu->foto && file_exists(public_path('uploads/menu/' . $menu->foto))) {
+                $menu->foto_url = asset('uploads/menu/' . $menu->foto);
+            } elseif ($menu->foto && file_exists(public_path('assets-guest/img/' . $menu->foto))) {
+                $menu->foto_url = asset('assets-guest/img/' . $menu->foto);
+            } else {
+                $menu->foto_url = asset('assets-guest/img/hero.png');
+            }
+            $menu->formatted_harga = 'Rp ' . number_format($menu->harga, 0, ',', '.');
+            return $menu;
+        });
+
+        $categories = [
+            'Semua' => 'all',
+            'Paket Prasmanan' => 'Paket Prasmanan',
+            'Main Course' => 'Main Course',
+            'Starter' => 'Starter',
+            'Dessert' => 'Dessert',
+            'Beverage' => 'Beverage',
+            'Snack Box' => 'Snack Box',
+        ];
+
+        $selectedCategory = request()->get('kategori', 'all');
+        $search = request()->get('q', '');
+        $pakets = \App\Models\PaketCatering::all();
+
+        return view('guest.menu', compact('menus', 'categories', 'selectedCategory', 'search', 'pakets'));
+    }
+
     public function destroy($id)
     {
         $menu = DB::table('menu_caterings')->where('id', $id)->first();

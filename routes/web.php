@@ -22,24 +22,26 @@ Route::get('/nota/{kode_pesanan}', [MenuCateringController::class, 'showNota'])-
 // Route untuk Halaman Guest (Daftar Menu Catering)
 Route::get('/menu-catering', [MenuGuestController::class, 'index'])->name('guest.menu.index');
 
-// Auth Routes (Soal 1 & Soal 2)
+// Auth Routes (Soal 1 & Soal 2 & Pertemuan 11)
 Route::get('/auth', [AuthController::class, 'showLogin'])->name('login');
 Route::get('/login', [AuthController::class, 'showLogin']);
 Route::post('/auth', [AuthController::class, 'login'])->name('login.process');
 Route::post('/login', [AuthController::class, 'login']);    
 
-// Route GET Register (Menampilkan Form)
-Route::get('/register', function () {
-    return view('layouts.guest.register');
-})->name('register');
+// Route Register Pelanggan
+Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+Route::post('/register', [AuthController::class, 'register'])->name('register.process');
 
-// TAMBAHKAN ROUTE POST REGISTER INI:
-Route::post('/register', function () {
-    return redirect()->route('login')->with('success', 'Registrasi berhasil, silakan login.');
-})->name('register.process');
+// Route Lupa Password
+Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
+Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->name('password.update');
 
-// 2. Admin Routes
-Route::prefix('admin')->name('admin.')->group(function () {
+// Route Logout (Mendukung POST dan GET dari URL browser)
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+Route::get('/logout', [AuthController::class, 'logout']);
+
+// 2. Admin Routes (Diproteksi CheckRole:Admin)
+Route::prefix('admin')->name('admin.')->middleware(['checkrole:Admin'])->group(function () {
     Route::get('/', function () {
         return redirect()->route('admin.menu.index');
     });

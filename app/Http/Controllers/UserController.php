@@ -53,6 +53,7 @@ class UserController extends Controller
         $validated = Validator::make($request->all(), [
             'name'                  => 'required|string|max:100',
             'email'                 => 'required|email|unique:users,email',
+            'role'                  => 'required|in:Admin,Pelanggan',
             'password'              => 'required|string|min:8|confirmed',
             'password_confirmation' => 'required',
         ], [
@@ -61,6 +62,7 @@ class UserController extends Controller
             'email.required'                 => 'Alamat email wajib diisi.',
             'email.email'                    => 'Format email tidak valid.',
             'email.unique'                   => 'Email ini sudah terdaftar pada sistem.',
+            'role.required'                  => 'Role pengguna wajib dipilih.',
             'password.required'              => 'Password wajib diisi saat membuat user baru.',
             'password.min'                   => 'Password minimal harus 8 karakter.',
             'password.confirmed'             => 'Konfirmasi password tidak cocok dengan password.',
@@ -71,6 +73,7 @@ class UserController extends Controller
         $data = [
             'name'     => $validated['name'],
             'email'    => $validated['email'],
+            'role'     => $validated['role'],
             'password' => Hash::make($validated['password']),
         ];
 
@@ -110,6 +113,7 @@ class UserController extends Controller
         $rules = [
             'name'  => 'required|string|max:100',
             'email' => 'required|email|unique:users,email,' . $user->id . ',id',
+            'role'  => 'required|in:Admin,Pelanggan',
         ];
 
         // Jika password diisi, lakukan validasi konfirmasi dan min:8
@@ -123,6 +127,7 @@ class UserController extends Controller
             'email.required'     => 'Alamat email wajib diisi.',
             'email.email'        => 'Format email tidak valid.',
             'email.unique'       => 'Email ini sudah terdaftar pada sistem.',
+            'role.required'      => 'Role pengguna wajib dipilih.',
             'password.min'       => 'Password minimal harus 8 karakter.',
             'password.confirmed' => 'Konfirmasi password tidak cocok dengan password.',
         ])->validate();
@@ -130,6 +135,7 @@ class UserController extends Controller
         $updateData = [
             'name'  => $validated['name'],
             'email' => $validated['email'],
+            'role'  => $validated['role'],
         ];
 
         // Update password hanya jika diinputkan

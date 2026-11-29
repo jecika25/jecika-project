@@ -22,15 +22,36 @@
                         </div>
                     @endif
 
+                    @if($errors->any())
+                        <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+                            <ul class="mb-0 ps-3">
+                                @foreach($errors->all() as $err)
+                                    <li>{{ $err }}</li>
+                                @endforeach
+                            </ul>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    @endif
+
                     <form action="{{ route('login.process') }}" method="POST">
                         @csrf
                         <div class="mb-3">
-                            <label for="username" class="form-label font-weight-semibold">Username</label>
-                            <input type="text" name="username" id="username" class="form-control" placeholder="Masukkan username" value="{{ old('username') }}" required>
+                            <label for="username" class="form-label font-weight-semibold">Email atau Username</label>
+                            <input type="text" name="username" id="username" class="form-control" placeholder="Masukkan email atau username" value="{{ old('username') }}" required autofocus>
                         </div>
-                        <div class="mb-4">
-                            <label for="password" class="form-label font-weight-semibold">Password</label>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label for="password" class="form-label font-weight-semibold mb-0">Password</label>
+                                <a href="{{ route('password.request') }}" class="small text-primary text-decoration-none">Lupa Password?</a>
+                            </div>
                             <input type="password" name="password" id="password" class="form-control" placeholder="Masukkan password" required>
+                        </div>
+
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" name="remember" id="remember">
+                            <label class="form-check-label small text-muted" for="remember">
+                                Ingat Saya (Remember me)
+                            </label>
                         </div>
                         
                         <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold mb-3">Login</button>

@@ -27,10 +27,41 @@
                     </div>
                     <a href="#contact-section" class="nav-item nav-link">Contact</a>
                 </div>
-                <button class="btn-search btn btn-primary me-3 rounded-circle d-none d-md-inline-flex" data-bs-toggle="modal" data-bs-target="#searchModal" title="Cari Menu">
+                <button class="btn-search btn btn-primary me-2 rounded-circle d-none d-md-inline-flex" data-bs-toggle="modal" data-bs-target="#searchModal" title="Cari Menu">
                     <i class="fas fa-search text-white"></i>
                 </button>
-                <a href="#menu-section" class="btn btn-primary py-2 px-4 rounded-pill text-white fw-bold">Book Now</a>
+                <a href="#menu-section" class="btn btn-primary py-2 px-3 rounded-pill text-white fw-bold me-2">Book Now</a>
+
+                @auth
+                    <div class="nav-item dropdown d-inline-block">
+                        <a href="#" class="btn btn-outline-dark py-2 px-3 rounded-pill dropdown-toggle fw-semibold" data-bs-toggle="dropdown">
+                            <i class="fas fa-user-circle text-primary me-1"></i> {{ Str::limit(Auth::user()->name, 12) }}
+                            <span class="badge bg-primary ms-1">{{ Auth::user()->role }}</span>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-2">
+                            <div class="px-3 py-2 border-bottom">
+                                <small class="text-muted d-block">Masuk sebagai:</small>
+                                <strong>{{ Auth::user()->name }}</strong>
+                                <span class="badge bg-success-subtle text-success d-block mt-1">Role: {{ Auth::user()->role }}</span>
+                            </div>
+                            @if(Auth::user()->role === 'Admin')
+                                <a href="{{ route('admin.menu.index') }}" class="dropdown-item py-2 text-primary fw-semibold">
+                                    <i class="fas fa-lock me-2"></i> Ke Admin Area
+                                </a>
+                                <div class="dropdown-divider my-1"></div>
+                            @endif
+                            <form action="{{ route('logout') }}" method="POST" class="m-0">
+                                @csrf
+                                <button type="submit" class="dropdown-item py-2 text-danger">
+                                    <i class="fas fa-sign-out-alt me-2"></i> Logout
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                @else
+                    <a href="{{ route('login') }}" class="btn btn-outline-primary py-2 px-3 rounded-pill fw-semibold me-1">Login</a>
+                    <a href="{{ route('register') }}" class="btn btn-light border py-2 px-3 rounded-pill fw-semibold text-dark">Register</a>
+                @endauth
             </div>
         </nav>
     </div>
