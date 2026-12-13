@@ -398,15 +398,15 @@
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label fw-semibold text-dark small">Nama Lengkap Pemesan <span class="text-danger">*</span></label>
-                            <input type="text" name="nama_pemesan" class="form-control" placeholder="Contoh: Budi Santoso" required>
+                            <input type="text" name="nama_pemesan" class="form-control" placeholder="Contoh: Budi Santoso" value="{{ old('nama_pemesan', auth()->user()->name ?? '') }}" required>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold text-dark small">No. WhatsApp / HP <span class="text-danger">*</span></label>
                             <input type="text" name="no_hp" class="form-control" placeholder="081234567890" required>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold text-dark small">Email (Opsional)</label>
-                            <input type="email" name="email" class="form-control" placeholder="nama@email.com">
+                            <label class="form-label fw-semibold text-dark small">Email (Untuk Konfirmasi Pesanan)</label>
+                            <input type="email" name="email" class="form-control" placeholder="nama@email.com" value="{{ old('email', auth()->user()->email ?? '') }}">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold text-dark small">Jumlah Porsi / Box <span class="text-danger">*</span></label>

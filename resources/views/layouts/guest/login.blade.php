@@ -54,7 +54,11 @@
                             </label>
                         </div>
                         
-                        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold mb-3">Login</button>
+                        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold mb-2">Login</button>
+
+                        <a href="{{ route('redirect.google') }}" class="btn btn-secondary w-100 py-2 fw-semibold mb-3">
+                            <i class="fab fa-google me-2"></i>Login with Google
+                        </a>
 
                         <!-- TOMBOL / LINK REGISTER DI BAWAH BUTTON LOGIN -->
                         <div class="text-center">

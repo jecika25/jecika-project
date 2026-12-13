@@ -2,9 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Pesanan;
+use App\Notifications\PesananMasukNotification;
+use App\Notifications\StatusPesananNotification;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class MenuCateringController extends Controller
 {
@@ -207,5 +213,109 @@ class MenuCateringController extends Controller
         }
 
         return redirect()->route('admin.menu.index')->with('success', 'Menu catering berhasil dihapus!');
+    }
+
+    /**
+     * Memproses pemesanan catering dari halaman tamu (checkout) dan mengirim email konfirmasi.
+     */
+    public function submitOrder(Request $request)
+    {
+        $validated = $request->validate([
+            'menu_id'       => 'nullable|integer',
+            'nama_menu'     => 'required|string|max:255',
+            'harga_satuan'  => 'nullable|numeric|min:0',
+            'nama_pemesan'  => 'required|string|max:150',
+            'no_hp'         => 'required|string|max:30',
+            'email'         => 'nullable|email|max:150',
+            'jumlah_porsi'  => 'required|integer|min:1',
+            'tanggal_acara' => 'nullable|date',
+            'jenis_acara'   => 'nullable|string|max:100',
+            'alamat'        => 'nullable|string',
+            'catatan'       => 'nullable|string',
+        ]);
+
+        $menu = !empty($validated['menu_id'])
+            ? DB::table('menu_caterings')->where('id', $validated['menu_id'])->first()
+            : null;
+
+        $hargaSatuan = $menu ? (float) $menu->harga : (float) ($validated['harga_satuan'] ?? 0);
+        $totalHarga = $hargaSatuan * (int) $validated['jumlah_porsi'];
+        $emailPemesan = ($validated['email'] ?? null) ?: Auth::user()?->email;
+
+        $pesanan = Pesanan::create([
+            'kode_pesanan'  => 'NC-' . strtoupper(Str::random(6)),
+            'menu_id'       => $menu?->id ?? ($validated['menu_id'] ?? null),
+            'nama_menu'     => $menu?->nama_menu ?? $validated['nama_menu'],
+            'nama_pemesan'  => $validated['nama_pemesan'],
+            'email'         => $emailPemesan,
+            'no_hp'         => $validated['no_hp'],
+            'alamat'        => $validated['alamat'] ?? null,
+            'jumlah_porsi'  => $validated['jumlah_porsi'],
+            'total_harga'   => $totalHarga,
+            'tanggal_acara' => $validated['tanggal_acara'] ?? null,
+            'jenis_acara'   => $validated['jenis_acara'] ?? null,
+            'catatan'       => $validated['catatan'] ?? null,
+            'status'        => 'Pending',
+        ]);
+
+        if ($pesanan->email) {
+            try {
+                $pesanan->notify(new PesananMasukNotification($pesanan));
+            } catch (\Throwable $e) {
+                Log::warning('Gagal mengirim email konfirmasi pesanan #' . $pesanan->kode_pesanan . ': ' . $e->getMessage());
+            }
+        }
+
+        return redirect()->back()
+            ->with('order_success', true)
+            ->with('pesanan', $pesanan);
+    }
+
+    /**
+     * Menampilkan halaman nota pemesanan berdasarkan kode pesanan.
+     */
+    public function showNota(string $kode_pesanan)
+    {
+        $pesanan = Pesanan::where('kode_pesanan', $kode_pesanan)->firstOrFail();
+
+        return view('guest.nota', compact('pesanan'));
+    }
+
+    /**
+     * Menampilkan daftar pesanan masuk di panel admin.
+     */
+    public function adminOrders()
+    {
+        $orders = Pesanan::latest('id')->paginate(10);
+
+        return view('admin.pesanan.index', compact('orders'));
+    }
+
+    /**
+     * Memperbarui status pesanan oleh admin dan mengirim notifikasi email ke pelanggan.
+     */
+    public function updateOrderStatus(Request $request, string $id)
+    {
+        $validated = $request->validate([
+            'status' => 'required|in:Pending,Dikonfirmasi,Diproses,Selesai,Dibatalkan',
+        ]);
+
+        $pesanan = Pesanan::findOrFail($id);
+        $oldStatus = $pesanan->status;
+
+        $pesanan->update([
+            'status' => $validated['status'],
+        ]);
+
+        if ($oldStatus !== $pesanan->status && $pesanan->email) {
+            try {
+                $pesanan->notify(new StatusPesananNotification($pesanan, $oldStatus));
+            } catch (\Throwable $e) {
+                Log::warning('Gagal mengirim email update status pesanan #' . $pesanan->kode_pesanan . ': ' . $e->getMessage());
+            }
+        }
+
+        return redirect()->route('admin.pesanan.index')
+            ->with('success', 'Status pesanan #' . $pesanan->kode_pesanan . ' berhasil diubah menjadi ' . $pesanan->status . '.');
     }
 }

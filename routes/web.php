@@ -28,13 +28,19 @@ Route::get('/login', [AuthController::class, 'showLogin']);
 Route::post('/auth', [AuthController::class, 'login'])->name('login.process');
 Route::post('/login', [AuthController::class, 'login']);    
 
+// Google OAuth Routes (Pertemuan 12 - Laravel Socialite)
+Route::get('/auth/redirect-google', [AuthController::class, 'redirectToGoogle'])->name('redirect.google');
+Route::get('/google/callback', [AuthController::class, 'handleGoogleCallback'])->name('google.callback');
+
 // Route Register Pelanggan
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
 Route::post('/register', [AuthController::class, 'register'])->name('register.process');
 
-// Route Lupa Password
+// Route Lupa Password & Reset Password via Email
 Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->name('password.update');
+Route::get('/reset-password/{token}', [AuthController::class, 'showResetPassword'])->name('password.reset');
+Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('password.reset.update');
 
 // Route Logout (Mendukung POST dan GET dari URL browser)
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
