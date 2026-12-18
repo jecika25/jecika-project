@@ -4,11 +4,10 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class PaketCatering extends Model
 {
-    use HasFactory;
-
     use HasFactory;
 
     protected $table = 'paket_caterings';
@@ -23,10 +22,49 @@ class PaketCatering extends Model
         'status',
         'foto',
     ];
+
+    public function images(): MorphMany
+    {
+        return $this->morphMany(ProductImage::class, 'imageable');
+    }
     
     public function menus()
     {
         return $this->hasMany(MenuCatering::class, 'kategori', 'nama_paket');
+    }
+
+    /**
+     * Daftar URL semua gambar paket (foto utama + multiple upload).
+     */
+    public function getGalleryUrlsAttribute(): array
+    {
+        $urls = [];
+
+        if ($this->foto) {
+            if (filter_var($this->foto, FILTER_VALIDATE_URL)) {
+                $urls[] = $this->foto;
+            } elseif (file_exists(public_path('uploads/paket/' . $this->foto))) {
+                $urls[] = asset('uploads/paket/' . $this->foto);
+            } elseif (file_exists(public_path('assets-guest/img/' . $this->foto))) {
+                $urls[] = asset('assets-guest/img/' . $this->foto);
+            } elseif (file_exists(public_path('assets-guest/images/' . $this->foto))) {
+                $urls[] = asset('assets-guest/images/' . $this->foto);
+            } elseif (file_exists(public_path($this->foto))) {
+                $urls[] = asset($this->foto);
+            }
+        }
+
+        foreach ($this->images as $img) {
+            $urls[] = $img->url;
+        }
+
+        $urls = array_values(array_unique(array_filter($urls)));
+
+        if (empty($urls)) {
+            $urls[] = asset('assets-guest/img/hero.png');
+        }
+
+        return $urls;
     }
 
     /**
@@ -42,20 +80,6 @@ class PaketCatering extends Model
      */
     public function getFotoUrlAttribute(): string
     {
-        if ($this->foto) {
-            if (filter_var($this->foto, FILTER_VALIDATE_URL)) {
-                return $this->foto;
-            }
-            if (file_exists(public_path('uploads/paket/' . $this->foto))) {
-                return asset('uploads/paket/' . $this->foto);
-            }
-            if (file_exists(public_path('assets-guest/images/' . $this->foto))) {
-                return asset('assets-guest/images/' . $this->foto);
-            }
-            if (file_exists(public_path($this->foto))) {
-                return asset($this->foto);
-            }
-        }
-        return asset('assets-guest/images/res_img_6.jpg');
+        return $this->gallery_urls[0];
     }
 }

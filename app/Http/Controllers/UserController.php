@@ -7,6 +7,7 @@ use App\Notifications\WelcomeUser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 
 class UserController extends Controller
@@ -58,6 +59,7 @@ class UserController extends Controller
             'role'                  => 'required|in:Admin,Pelanggan',
             'password'              => 'required|string|min:8|confirmed',
             'password_confirmation' => 'required',
+            'profile_picture'       => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
         ], [
             'name.required'                  => 'Nama pengguna wajib diisi.',
             'name.max'                       => 'Nama pengguna maksimal 100 karakter.',
@@ -69,6 +71,9 @@ class UserController extends Controller
             'password.min'                   => 'Password minimal harus 8 karakter.',
             'password.confirmed'             => 'Konfirmasi password tidak cocok dengan password.',
             'password_confirmation.required' => 'Konfirmasi password wajib diisi.',
+            'profile_picture.image'          => 'File foto profil harus berupa gambar.',
+            'profile_picture.mimes'          => 'Format foto profil harus JPG, PNG, atau WEBP.',
+            'profile_picture.max'            => 'Ukuran foto profil maksimal 2 MB.',
         ])->validate();
 
         // Enkripsi password menggunakan Hash::make() sesuai arahan modul
@@ -78,6 +83,10 @@ class UserController extends Controller
             'role'     => $validated['role'],
             'password' => Hash::make($validated['password']),
         ];
+
+        if ($request->hasFile('profile_picture')) {
+            $data['profile_picture'] = $request->file('profile_picture')->store('profile_pictures', 'public');
+        }
 
         $user = User::create($data);
 
@@ -98,7 +107,7 @@ class UserController extends Controller
     public function show(string $id)
     {
         $user = User::findOrFail($id);
-        return redirect()->route('user.edit', $user->id);
+        return redirect()->route('admin.user.edit', $user->id);
     }
 
     /**
@@ -120,9 +129,10 @@ class UserController extends Controller
         $user = User::findOrFail($id);
 
         $rules = [
-            'name'  => 'required|string|max:100',
-            'email' => 'required|email|unique:users,email,' . $user->id . ',id',
-            'role'  => 'required|in:Admin,Pelanggan',
+            'name'            => 'required|string|max:100',
+            'email'           => 'required|email|unique:users,email,' . $user->id . ',id',
+            'role'            => 'required|in:Admin,Pelanggan',
+            'profile_picture' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
         ];
 
         // Jika password diisi, lakukan validasi konfirmasi dan min:8
@@ -131,14 +141,17 @@ class UserController extends Controller
         }
 
         $validated = Validator::make($request->all(), $rules, [
-            'name.required'      => 'Nama pengguna wajib diisi.',
-            'name.max'           => 'Nama pengguna maksimal 100 karakter.',
-            'email.required'     => 'Alamat email wajib diisi.',
-            'email.email'        => 'Format email tidak valid.',
-            'email.unique'       => 'Email ini sudah terdaftar pada sistem.',
-            'role.required'      => 'Role pengguna wajib dipilih.',
-            'password.min'       => 'Password minimal harus 8 karakter.',
-            'password.confirmed' => 'Konfirmasi password tidak cocok dengan password.',
+            'name.required'         => 'Nama pengguna wajib diisi.',
+            'name.max'              => 'Nama pengguna maksimal 100 karakter.',
+            'email.required'        => 'Alamat email wajib diisi.',
+            'email.email'           => 'Format email tidak valid.',
+            'email.unique'          => 'Email ini sudah terdaftar pada sistem.',
+            'role.required'         => 'Role pengguna wajib dipilih.',
+            'password.min'          => 'Password minimal harus 8 karakter.',
+            'password.confirmed'    => 'Konfirmasi password tidak cocok dengan password.',
+            'profile_picture.image' => 'File foto profil harus berupa gambar.',
+            'profile_picture.mimes' => 'Format foto profil harus JPG, PNG, atau WEBP.',
+            'profile_picture.max'   => 'Ukuran foto profil maksimal 2 MB.',
         ])->validate();
 
         $updateData = [
@@ -152,10 +165,43 @@ class UserController extends Controller
             $updateData['password'] = Hash::make($request->password);
         }
 
+        // Hapus foto profil jika diminta atau akan diganti
+        if ($request->boolean('remove_profile_picture') && !$request->hasFile('profile_picture')) {
+            if ($user->profile_picture && Storage::disk('public')->exists($user->profile_picture)) {
+                Storage::disk('public')->delete($user->profile_picture);
+            }
+            $updateData['profile_picture'] = null;
+        }
+
+        // Upload foto profil baru & hapus foto lama dari storage
+        if ($request->hasFile('profile_picture')) {
+            if ($user->profile_picture && Storage::disk('public')->exists($user->profile_picture)) {
+                Storage::disk('public')->delete($user->profile_picture);
+            }
+            $updateData['profile_picture'] = $request->file('profile_picture')->store('profile_pictures', 'public');
+        }
+
         $user->update($updateData);
 
-        return redirect()->route('user.index')
+        return redirect()->route('admin.user.index')
             ->with('success', 'Data user berhasil diperbarui!');
+    }
+
+    /**
+     * Hapus foto profil user tertentu dari storage.
+     */
+    public function deleteProfilePicture(string $id)
+    {
+        $user = User::findOrFail($id);
+
+        if ($user->profile_picture && Storage::disk('public')->exists($user->profile_picture)) {
+            Storage::disk('public')->delete($user->profile_picture);
+        }
+
+        $user->update(['profile_picture' => null]);
+
+        return redirect()->route('admin.user.edit', $user->id)
+            ->with('success', 'Foto profil user berhasil dihapus.');
     }
 
     /**
@@ -165,9 +211,14 @@ class UserController extends Controller
     public function destroy(string $id)
     {
         $user = User::findOrFail($id);
+
+        if ($user->profile_picture && Storage::disk('public')->exists($user->profile_picture)) {
+            Storage::disk('public')->delete($user->profile_picture);
+        }
+
         $user->delete();
 
-        return redirect()->route('user.index')
+        return redirect()->route('admin.user.index')
             ->with('success', 'Data user berhasil dihapus!');
     }
 }

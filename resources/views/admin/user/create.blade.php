@@ -42,7 +42,7 @@
             <!-- BACK & HEADER -->
             <div class="row mb-3">
                 <div class="col-12">
-                    <a href="{{ route('user.index') }}" class="btn btn-link text-decoration-none text-muted p-0 mb-2 d-inline-flex align-items-center gap-1">
+                    <a href="{{ route('admin.user.index') }}" class="btn btn-link text-decoration-none text-muted p-0 mb-2 d-inline-flex align-items-center gap-1">
                         <i class="ti ti-arrow-left"></i> Kembali ke Daftar User
                     </a>
                     <h3 class="fw-bold mb-1 text-dark">Tambah User Baru</h3>
@@ -58,7 +58,7 @@
                             <h5 class="card-title mb-0 fw-bold text-dark">Formulir Data User</h5>
                         </div>
                         <div class="card-body p-4">
-                            <form action="{{ route('user.store') }}" method="POST">
+                            <form action="{{ route('admin.user.store') }}" method="POST" enctype="multipart/form-data">
                                 @csrf
 
                                 <!-- Name -->
@@ -136,12 +136,32 @@
                                     </div>
                                 </div>
 
+                                <!-- Photo Profile (Single File Upload) -->
+                                <div class="mb-4">
+                                    <label for="profile_picture" class="form-label fw-semibold">Foto Profil (Opsional)</label>
+                                    <input type="file"
+                                           name="profile_picture"
+                                           id="profile_picture"
+                                           class="form-control @error('profile_picture') is-invalid @enderror"
+                                           accept="image/*"
+                                           onchange="previewProfilePicture(event)">
+                                    <div class="form-text">Format: JPG, PNG, WEBP. Maksimal 2MB.</div>
+                                    @error('profile_picture')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+
+                                    <div class="mt-3 d-none" id="profilePreviewContainer">
+                                        <label class="form-label text-muted small d-block">Preview Foto Profil:</label>
+                                        <img id="profilePreviewImg" src="#" alt="Preview Foto Profil" class="rounded-circle border shadow-sm" style="width: 96px; height: 96px; object-fit: cover;">
+                                    </div>
+                                </div>
+
                                 <div class="d-flex gap-2 pt-3 border-top">
                                     <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold d-inline-flex align-items-center gap-2">
                                         <i class="ti ti-device-floppy"></i>
                                         <span>Simpan User</span>
                                     </button>
-                                    <a href="{{ route('user.index') }}" class="btn btn-light border px-4 py-2">Batal</a>
+                                    <a href="{{ route('admin.user.index') }}" class="btn btn-light border px-4 py-2">Batal</a>
                                 </div>
                             </form>
                         </div>
@@ -151,4 +171,27 @@
 
         </div>
         <!-- end main content -->
+    </main>
+@endsection
+
+@section('scripts')
+<script>
+    function previewProfilePicture(event) {
+        const input = event.target;
+        const container = document.getElementById('profilePreviewContainer');
+        const img = document.getElementById('profilePreviewImg');
+
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                img.src = e.target.result;
+                container.classList.remove('d-none');
+            };
+            reader.readAsDataURL(input.files[0]);
+        } else {
+            img.src = '#';
+            container.classList.add('d-none');
+        }
+    }
+</script>
 @endsection

@@ -88,8 +88,8 @@
             <!-- User Profile Dropdown -->
             <div class="dropdown">
                 <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle text-dark" data-bs-toggle="dropdown" aria-expanded="false">
-                    <div class="avatar avatar-sm me-2 rounded-circle border">
-                        <img src="{{ asset('assets-admin/images/avatar/avatar-1.jpg') }}" alt="Admin Avatar" class="rounded-circle">
+                    <div class="avatar avatar-sm me-2 rounded-circle border overflow-hidden">
+                        <img src="{{ Auth::user()?->profile_picture_url ?? asset('assets-admin/images/avatar/avatar-1.jpg') }}" alt="Admin Avatar" class="rounded-circle w-100 h-100" style="object-fit: cover;">
                     </div>
                     <div class="d-none d-lg-block text-start">
                         <div class="fw-semibold text-dark lh-sm" style="font-size: 13px;">{{ Auth::user()->name ?? 'Administrator' }}</div>
@@ -107,6 +107,7 @@
                         </div>
                     </li>
                     <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item d-flex align-items-center gap-2" href="{{ route('profile.edit') }}"><i class="ti ti-user-edit"></i> Edit Profil & Foto</a></li>
                     <li><a class="dropdown-item d-flex align-items-center gap-2" href="{{ route('guest.home') }}" target="_blank"><i class="ti ti-world"></i> Halaman Publik</a></li>
                     <li><hr class="dropdown-divider"></li>
                     <li>

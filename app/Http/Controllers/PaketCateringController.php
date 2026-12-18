@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\PaketCatering;
+use App\Models\ProductImage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Validator;
@@ -26,7 +27,7 @@ class PaketCateringController extends Controller
      */
     public function index(Request $request)
     {
-        $query = PaketCatering::query();
+        $query = PaketCatering::with('images');
 
         // Search by Nama Paket, Deskripsi, or Fasilitas
         if ($request->filled('q')) {
@@ -86,6 +87,8 @@ class PaketCateringController extends Controller
             'deskripsi' => 'nullable|string|max:1500',
             'fasilitas' => 'nullable|string|max:1000',
             'foto' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'fotos' => 'nullable|array',
+            'fotos.*' => 'image|mimes:jpeg,png,jpg,webp|max:2048',
         ], [
             'nama_paket.required' => 'Nama paket catering wajib diisi.',
             'nama_paket.max' => 'Nama paket tidak boleh lebih dari 150 karakter.',
@@ -100,6 +103,9 @@ class PaketCateringController extends Controller
             'foto.image' => 'File yang diunggah harus berupa gambar.',
             'foto.mimes' => 'Format foto harus berupa JPG, PNG, atau WEBP.',
             'foto.max' => 'Ukuran foto maksimal 2 MB.',
+            'fotos.*.image' => 'Setiap file galeri harus berupa gambar.',
+            'fotos.*.mimes' => 'Format file galeri harus berupa JPG, PNG, atau WEBP.',
+            'fotos.*.max' => 'Ukuran masing-masing gambar maksimal 2 MB.',
         ]);
 
         if ($validator->fails()) {
@@ -109,6 +115,7 @@ class PaketCateringController extends Controller
         }
 
         $data = $validator->validated();
+        unset($data['fotos']);
 
         // Handle upload foto
         if ($request->hasFile('foto')) {
@@ -124,7 +131,16 @@ class PaketCateringController extends Controller
             $data['foto'] = $filename;
         }
 
-        PaketCatering::create($data);
+        $paket = PaketCatering::create($data);
+
+        if ($request->hasFile('fotos')) {
+            ProductImage::storeMultiple(
+                PaketCatering::class,
+                (int) $paket->id,
+                $request->file('fotos'),
+                'products/paket'
+            );
+        }
 
         return redirect()->route('admin.paket.index')
             ->with('success', 'Paket catering baru "' . $data['nama_paket'] . '" berhasil ditambahkan!');
@@ -144,7 +160,7 @@ class PaketCateringController extends Controller
      */
     public function edit(string $id)
     {
-        $paket = PaketCatering::findOrFail($id);
+        $paket = PaketCatering::with('images')->findOrFail($id);
         $jenisOptions = $this->jenisPaketOptions;
         return view('admin.paket.edit', compact('paket', 'jenisOptions'));
     }
@@ -165,6 +181,10 @@ class PaketCateringController extends Controller
             'deskripsi' => 'nullable|string|max:1500',
             'fasilitas' => 'nullable|string|max:1000',
             'foto' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'fotos' => 'nullable|array',
+            'fotos.*' => 'image|mimes:jpeg,png,jpg,webp|max:2048',
+            'delete_images' => 'nullable|array',
+            'delete_images.*' => 'integer',
         ], [
             'nama_paket.required' => 'Nama paket catering wajib diisi.',
             'jenis_paket.required' => 'Silakan pilih jenis paket catering.',
@@ -175,6 +195,9 @@ class PaketCateringController extends Controller
             'foto.image' => 'File yang diunggah harus berupa gambar.',
             'foto.mimes' => 'Format foto harus berupa JPG, PNG, atau WEBP.',
             'foto.max' => 'Ukuran foto maksimal 2 MB.',
+            'fotos.*.image' => 'Setiap file galeri harus berupa gambar.',
+            'fotos.*.mimes' => 'Format file galeri harus berupa JPG, PNG, atau WEBP.',
+            'fotos.*.max' => 'Ukuran masing-masing gambar maksimal 2 MB.',
         ]);
 
         if ($validator->fails()) {
@@ -184,6 +207,7 @@ class PaketCateringController extends Controller
         }
 
         $data = $validator->validated();
+        unset($data['fotos'], $data['delete_images']);
 
         // Handle upload foto baru
         if ($request->hasFile('foto')) {
@@ -206,6 +230,19 @@ class PaketCateringController extends Controller
 
         $paket->update($data);
 
+        if ($request->filled('delete_images')) {
+            ProductImage::deleteSelected(PaketCatering::class, (int) $paket->id, $request->input('delete_images', []));
+        }
+
+        if ($request->hasFile('fotos')) {
+            ProductImage::storeMultiple(
+                PaketCatering::class,
+                (int) $paket->id,
+                $request->file('fotos'),
+                'products/paket'
+            );
+        }
+
         return redirect()->route('admin.paket.index')
             ->with('success', 'Data paket catering "' . $paket->nama_paket . '" berhasil diperbarui!');
     }
@@ -223,6 +260,7 @@ class PaketCateringController extends Controller
             File::delete(public_path('uploads/paket/' . $paket->foto));
         }
 
+        ProductImage::deleteFor(PaketCatering::class, (int) $paket->id);
         $paket->delete();
 
         return redirect()->route('admin.paket.index')

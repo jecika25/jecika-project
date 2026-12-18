@@ -150,8 +150,15 @@
                 @forelse($menus as $menu)
                     <tr>
                         <td>
-                            <div class="avatar avatar-md rounded-3 border overflow-hidden">
-                                <img src="{{ $menu->foto_url }}" alt="{{ $menu->nama_menu }}">
+                            <div class="position-relative d-inline-block">
+                                <div class="avatar avatar-md rounded-3 border overflow-hidden">
+                                    <img src="{{ $menu->foto_url }}" alt="{{ $menu->nama_menu }}">
+                                </div>
+                                @if(($menu->gallery_count ?? 1) > 1)
+                                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-primary" style="font-size: 10px;">
+                                        +{{ $menu->gallery_count - 1 }}
+                                    </span>
+                                @endif
                             </div>
                         </td>
                         <td>

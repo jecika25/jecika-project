@@ -99,27 +99,67 @@
                         @enderror
                     </div>
 
-                    <!-- Foto Menu Saat Ini & Upload Baru -->
+                    <!-- Foto Menu Saat Ini & Upload Multiple Gambar Baru -->
                     <div class="mb-4">
-                        <label class="form-label fw-semibold d-block">Foto Menu Saat Ini</label>
-                        <div class="d-flex align-items-center gap-3 p-3 bg-light rounded-3 border mb-3">
-                            <img id="currentPhoto" src="{{ $menu->foto_url }}" alt="{{ $menu->nama_menu }}" class="rounded-3 border shadow-sm" style="width: 100px; height: 100px; object-fit: cover;">
-                            <div>
-                                <div class="small fw-semibold text-dark">{{ $menu->foto ?? 'Default Template Image' }}</div>
-                                <small class="text-muted">Biarkan kosong di bawah jika tidak ingin mengganti foto saat ini.</small>
+                        <label class="form-label fw-semibold d-block">Foto / Galeri Menu Saat Ini</label>
+                        <div class="p-3 bg-light rounded-3 border mb-3">
+                            @if($menu->foto)
+                                <div class="d-flex align-items-center gap-3 mb-3 pb-3 border-bottom">
+                                    <img id="currentPhoto" src="{{ $menu->foto_url }}" alt="{{ $menu->nama_menu }}" class="rounded-3 border shadow-sm" style="width: 90px; height: 90px; object-fit: cover;">
+                                    <div>
+                                        <div class="small fw-semibold text-dark">Foto Utama: {{ $menu->foto }}</div>
+                                        <small class="text-muted">Anda dapat mengganti foto utama atau menambah banyak foto galeri di bawah.</small>
+                                    </div>
+                                </div>
+                            @endif
+
+                            @if(isset($galleryImages) && $galleryImages->count() > 0)
+                                <div class="small fw-semibold text-dark mb-2">Galeri Tambahan ({{ $galleryImages->count() }} foto):</div>
+                                <div class="row g-2">
+                                    @foreach($galleryImages as $img)
+                                        <div class="col-6 col-sm-4 col-md-3">
+                                            <div class="border rounded-3 bg-white p-2 text-center h-100">
+                                                <img src="{{ $img->url }}" alt="{{ $img->original_name ?? 'Foto Galeri' }}" class="rounded-2 w-100 mb-2" style="height: 85px; object-fit: cover;">
+                                                <div class="form-check form-check-inline m-0">
+                                                    <input class="form-check-input" type="checkbox" name="delete_images[]" value="{{ $img->id }}" id="del_img_{{ $img->id }}">
+                                                    <label class="form-check-label small text-danger" for="del_img_{{ $img->id }}">Hapus</label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @elseif(!$menu->foto)
+                                <div class="text-muted small">Belum ada foto khusus tersimpan (menggunakan gambar default template).</div>
+                            @endif
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="fotos" class="form-label fw-semibold">Tambah Banyak Foto Galeri (Multiple Upload)</label>
+                            <input type="file" name="fotos[]" id="fotos" class="form-control @error('fotos') is-invalid @enderror @error('fotos.*') is-invalid @enderror" accept="image/*" multiple onchange="previewMultipleImages(event)">
+                            <div class="form-text">Pilih lebih dari 1 foto sekaligus. Format: JPG, PNG, WEBP. Maksimal 2MB per file.</div>
+                            @error('fotos')
+                                <div class="invalid-feedback d-block">{{ $message }}</div>
+                            @enderror
+                            @error('fotos.*')
+                                <div class="invalid-feedback d-block">{{ $message }}</div>
+                            @enderror
+
+                            <div class="mt-3 d-none" id="multiPreviewContainer">
+                                <label class="form-label text-muted small d-block">Preview Foto Galeri Baru:</label>
+                                <div class="d-flex flex-wrap gap-2" id="multiPreviewGrid"></div>
                             </div>
                         </div>
 
-                        <label for="foto" class="form-label fw-semibold">Ganti Foto Menu (Opsional)</label>
+                        <label for="foto" class="form-label fw-semibold">Ganti Foto Utama (Opsional)</label>
                         <input type="file" name="foto" id="foto" class="form-control @error('foto') is-invalid @enderror" accept="image/*" onchange="previewNewImage(event)">
-                        <div class="form-text">Maksimal 2MB. Format: JPG, PNG, WEBP.</div>
+                        <div class="form-text">Biarkan kosong jika tidak ingin mengganti foto utama.</div>
                         @error('foto')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
 
                         <!-- Preview Container Baru -->
                         <div class="mt-3 d-none" id="previewContainer">
-                            <label class="form-label text-muted small d-block">Preview Foto Baru:</label>
+                            <label class="form-label text-muted small d-block">Preview Foto Utama Baru:</label>
                             <img id="imagePreview" src="#" alt="Preview Foto Baru" class="rounded-3 border shadow-sm" style="max-height: 180px; width: auto; object-fit: cover;">
                         </div>
                     </div>
@@ -149,10 +189,10 @@
                     <strong>ID Menu:</strong> #{{ $menu->id }}
                 </div>
                 <div class="small text-muted mb-2">
-                    <strong>Dibuat Pada:</strong> {{ $menu->created_at ? $menu->created_at->format('d M Y, H:i') : '-' }}
+                    <strong>Dibuat Pada:</strong> {{ $menu->created_at ? \Carbon\Carbon::parse($menu->created_at)->format('d M Y, H:i') : '-' }}
                 </div>
                 <div class="small text-muted mb-3">
-                    <strong>Terakhir Diperbarui:</strong> {{ $menu->updated_at ? $menu->updated_at->format('d M Y, H:i') : '-' }}
+                    <strong>Terakhir Diperbarui:</strong> {{ $menu->updated_at ? \Carbon\Carbon::parse($menu->updated_at)->format('d M Y, H:i') : '-' }}
                 </div>
                 <div class="alert alert-info py-2 px-3 small border-0 mb-0">
                     Perubahan data menu akan langsung terlihat pada halaman katalog website tamu.
@@ -180,6 +220,32 @@
         } else {
             imagePreview.src = "#";
             previewContainer.classList.add('d-none');
+        }
+    }
+
+    function previewMultipleImages(event) {
+        const input = event.target;
+        const container = document.getElementById('multiPreviewContainer');
+        const grid = document.getElementById('multiPreviewGrid');
+        grid.innerHTML = '';
+
+        if (input.files && input.files.length > 0) {
+            Array.from(input.files).forEach(function(file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    img.className = 'rounded-3 border shadow-sm';
+                    img.style.width = '96px';
+                    img.style.height = '96px';
+                    img.style.objectFit = 'cover';
+                    grid.appendChild(img);
+                };
+                reader.readAsDataURL(file);
+            });
+            container.classList.remove('d-none');
+        } else {
+            container.classList.add('d-none');
         }
     }
 </script>

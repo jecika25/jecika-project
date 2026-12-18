@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\MenuCatering;
+use App\Models\PaketCatering;
 use App\Models\Pesanan;
+use App\Models\ProductImage;
 use App\Notifications\PesananMasukNotification;
 use App\Notifications\StatusPesananNotification;
 use Illuminate\Http\Request;
@@ -45,16 +48,20 @@ class MenuCateringController extends Controller
 
     // Ambil data dengan pagination
     $menus = $query->orderBy('id', 'desc')->paginate(8)->withQueryString();
-    
-    // Mapping foto_url DAN formatted_harga untuk View Admin
-    $menus->through(function ($menu) {
-        if ($menu->foto && file_exists(public_path('uploads/menu/' . $menu->foto))) {
-            $menu->foto_url = asset('uploads/menu/' . $menu->foto);
-        } elseif ($menu->foto && file_exists(public_path('assets-guest/img/' . $menu->foto))) {
-            $menu->foto_url = asset('assets-guest/img/' . $menu->foto);
-        } else {
-            $menu->foto_url = asset('assets-guest/img/hero.png');
-        }
+    $menuImages = ProductImage::where('imageable_type', MenuCatering::class)
+        ->whereIn('imageable_id', $menus->pluck('id'))
+        ->get()
+        ->groupBy('imageable_id');
+
+    // Mapping foto_url, gallery_urls, dan formatted_harga untuk View Admin
+    $menus->through(function ($menu) use ($menuImages) {
+        $gallery = ProductImage::resolveMenuGalleryUrls(
+            $menu->foto,
+            $menuImages->get($menu->id, collect())
+        );
+        $menu->gallery_urls = $gallery;
+        $menu->gallery_count = count($gallery);
+        $menu->foto_url = $gallery[0];
 
         // Format harga rupiah
         $menu->formatted_harga = 'Rp ' . number_format($menu->harga, 0, ',', '.');
@@ -77,6 +84,12 @@ class MenuCateringController extends Controller
     return view('admin.menu.index', compact('menus', 'stats', 'categories', 'kategoriOptions'));
 }
 
+    public function create()
+    {
+        $categories = $this->kategoriOptions;
+        return view('admin.menu.create', compact('categories'));
+    }
+
     public function store(Request $request)
     {
         $request->validate([
@@ -87,6 +100,12 @@ class MenuCateringController extends Controller
             'deskripsi'     => 'nullable|string',
             'status'        => 'required|in:Tersedia,Habis',
             'foto'          => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'fotos'         => 'nullable|array',
+            'fotos.*'       => 'image|mimes:jpeg,png,jpg,webp|max:2048',
+        ], [
+            'fotos.*.image' => 'Setiap file yang diunggah harus berupa gambar.',
+            'fotos.*.mimes' => 'Format gambar harus JPG, PNG, atau WEBP.',
+            'fotos.*.max'   => 'Ukuran masing-masing gambar maksimal 2 MB.',
         ]);
 
         $fotoName = null;
@@ -96,7 +115,7 @@ class MenuCateringController extends Controller
             $file->move(public_path('uploads/menu'), $fotoName);
         }
 
-        DB::table('menu_caterings')->insert([
+        $menuId = DB::table('menu_caterings')->insertGetId([
             'nama_menu'     => $request->nama_menu,
             'kategori'      => $request->kategori,
             'harga'         => $request->harga,
@@ -108,18 +127,53 @@ class MenuCateringController extends Controller
             'updated_at'    => now(),
         ]);
 
+        if ($request->hasFile('fotos')) {
+            ProductImage::storeMultiple(
+                MenuCatering::class,
+                (int) $menuId,
+                $request->file('fotos'),
+                'products/menu'
+            );
+        }
+
         return redirect()->route('admin.menu.index')->with('success', 'Menu catering berhasil ditambahkan!');
+    }
+
+    public function edit($id)
+    {
+        $menu = DB::table('menu_caterings')->where('id', $id)->first();
+
+        if (!$menu) {
+            return redirect()->route('admin.menu.index')->with('error', 'Menu tidak ditemukan!');
+        }
+
+        $galleryImages = ProductImage::where('imageable_type', MenuCatering::class)
+            ->where('imageable_id', $menu->id)
+            ->get();
+        $menu->gallery_urls = ProductImage::resolveMenuGalleryUrls($menu->foto, $galleryImages);
+        $menu->foto_url = $menu->gallery_urls[0];
+        $categories = $this->kategoriOptions;
+
+        return view('admin.menu.edit', compact('menu', 'categories', 'galleryImages'));
     }
 
     public function update(Request $request, $id)
     {
         $request->validate([
-            'nama_menu'     => 'required|string|max:255',
-            'kategori'      => 'required|string',
-            'harga'         => 'required|numeric|min:0',
-            'minimal_porsi' => 'required|integer|min:1',
-            'status'        => 'required|in:Tersedia,Habis',
-            'foto'          => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'nama_menu'       => 'required|string|max:255',
+            'kategori'        => 'required|string',
+            'harga'           => 'required|numeric|min:0',
+            'minimal_porsi'   => 'required|integer|min:1',
+            'status'          => 'required|in:Tersedia,Habis',
+            'foto'            => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'fotos'           => 'nullable|array',
+            'fotos.*'         => 'image|mimes:jpeg,png,jpg,webp|max:2048',
+            'delete_images'   => 'nullable|array',
+            'delete_images.*' => 'integer',
+        ], [
+            'fotos.*.image' => 'Setiap file yang diunggah harus berupa gambar.',
+            'fotos.*.mimes' => 'Format gambar harus JPG, PNG, atau WEBP.',
+            'fotos.*.max'   => 'Ukuran masing-masing gambar maksimal 2 MB.',
         ]);
 
         $menu = DB::table('menu_caterings')->where('id', $id)->first();
@@ -150,6 +204,19 @@ class MenuCateringController extends Controller
             'updated_at'    => now(),
         ]);
 
+        if ($request->filled('delete_images')) {
+            ProductImage::deleteSelected(MenuCatering::class, (int) $id, $request->input('delete_images', []));
+        }
+
+        if ($request->hasFile('fotos')) {
+            ProductImage::storeMultiple(
+                MenuCatering::class,
+                (int) $id,
+                $request->file('fotos'),
+                'products/menu'
+            );
+        }
+
         return redirect()->route('admin.menu.index')->with('success', 'Menu catering berhasil diperbarui!');
     }
 
@@ -170,15 +237,18 @@ class MenuCateringController extends Controller
         }
 
         $menus = $query->orderBy('kategori')->orderBy('nama_menu')->get();
+        $menuImages = ProductImage::where('imageable_type', MenuCatering::class)
+            ->whereIn('imageable_id', $menus->pluck('id'))
+            ->get()
+            ->groupBy('imageable_id');
 
-        $menus->transform(function ($menu) {
-            if ($menu->foto && file_exists(public_path('uploads/menu/' . $menu->foto))) {
-                $menu->foto_url = asset('uploads/menu/' . $menu->foto);
-            } elseif ($menu->foto && file_exists(public_path('assets-guest/img/' . $menu->foto))) {
-                $menu->foto_url = asset('assets-guest/img/' . $menu->foto);
-            } else {
-                $menu->foto_url = asset('assets-guest/img/hero.png');
-            }
+        $menus->transform(function ($menu) use ($menuImages) {
+            $gallery = ProductImage::resolveMenuGalleryUrls(
+                $menu->foto,
+                $menuImages->get($menu->id, collect())
+            );
+            $menu->gallery_urls = $gallery;
+            $menu->foto_url = $gallery[0];
             $menu->formatted_harga = 'Rp ' . number_format($menu->harga, 0, ',', '.');
             return $menu;
         });
@@ -195,7 +265,7 @@ class MenuCateringController extends Controller
 
         $selectedCategory = request()->get('kategori', 'all');
         $search = request()->get('q', '');
-        $pakets = \App\Models\PaketCatering::all();
+        $pakets = PaketCatering::with('images')->get();
 
         return view('guest.menu', compact('menus', 'categories', 'selectedCategory', 'search', 'pakets'));
     }
@@ -209,6 +279,7 @@ class MenuCateringController extends Controller
                 File::delete(public_path('uploads/menu/' . $menu->foto));
             }
 
+            ProductImage::deleteFor(MenuCatering::class, (int) $id);
             DB::table('menu_caterings')->where('id', $id)->delete();
         }
 

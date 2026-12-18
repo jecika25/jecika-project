@@ -42,7 +42,7 @@
             <!-- BACK & HEADER -->
             <div class="row mb-3">
                 <div class="col-12">
-                    <a href="{{ route('user.index') }}" class="btn btn-link text-decoration-none text-muted p-0 mb-2 d-inline-flex align-items-center gap-1">
+                    <a href="{{ route('admin.user.index') }}" class="btn btn-link text-decoration-none text-muted p-0 mb-2 d-inline-flex align-items-center gap-1">
                         <i class="ti ti-arrow-left"></i> Kembali ke Daftar User
                     </a>
                     <h3 class="fw-bold mb-1 text-dark">Edit Data User</h3>
@@ -58,7 +58,7 @@
                             <h5 class="card-title mb-0 fw-bold text-dark">Formulir Edit User</h5>
                         </div>
                         <div class="card-body p-4">
-                            <form action="{{ route('user.update', $user->id) }}" method="POST">
+                            <form action="{{ route('admin.user.update', $user->id) }}" method="POST" enctype="multipart/form-data">
                                 @csrf
                                 @method('PUT')
 
@@ -134,12 +134,59 @@
                                     </div>
                                 </div>
 
+                                <!-- Photo Profile (Single File Upload & Delete) -->
+                                <div class="mb-4">
+                                    <label class="form-label fw-semibold d-block">Foto Profil Saat Ini</label>
+                                    <div class="d-flex align-items-center gap-3 p-3 bg-light rounded-3 border mb-3">
+                                        @if($user->profile_picture_url)
+                                            <img src="{{ $user->profile_picture_url }}"
+                                                 alt="{{ $user->name }}"
+                                                 class="rounded-circle border shadow-sm"
+                                                 style="width: 72px; height: 72px; object-fit: cover;">
+                                            <div class="flex-grow-1">
+                                                <div class="small fw-semibold text-dark">{{ basename($user->profile_picture) }}</div>
+                                                <div class="form-check mt-1">
+                                                    <input class="form-check-input" type="checkbox" name="remove_profile_picture" id="remove_profile_picture" value="1">
+                                                    <label class="form-check-label small text-danger" for="remove_profile_picture">
+                                                        Hapus foto profil saat menyimpan
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        @else
+                                            <div class="avatar rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center fw-bold border" style="width: 72px; height: 72px; font-size: 24px;">
+                                                {{ strtoupper(substr($user->name, 0, 1)) }}
+                                            </div>
+                                            <div>
+                                                <div class="small fw-semibold text-muted">Belum ada foto profil</div>
+                                                <small class="text-muted">Unggah gambar di bawah untuk menambahkan foto profil.</small>
+                                            </div>
+                                        @endif
+                                    </div>
+
+                                    <label for="profile_picture" class="form-label fw-semibold">Unggah / Ganti Foto Profil (Opsional)</label>
+                                    <input type="file"
+                                           name="profile_picture"
+                                           id="profile_picture"
+                                           class="form-control @error('profile_picture') is-invalid @enderror"
+                                           accept="image/*"
+                                           onchange="previewProfilePicture(event)">
+                                    <div class="form-text">Format: JPG, PNG, WEBP. Maksimal 2MB.</div>
+                                    @error('profile_picture')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+
+                                    <div class="mt-3 d-none" id="profilePreviewContainer">
+                                        <label class="form-label text-muted small d-block">Preview Foto Baru:</label>
+                                        <img id="profilePreviewImg" src="#" alt="Preview Foto Baru" class="rounded-circle border shadow-sm" style="width: 96px; height: 96px; object-fit: cover;">
+                                    </div>
+                                </div>
+
                                 <div class="d-flex gap-2 pt-3 border-top">
                                     <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold d-inline-flex align-items-center gap-2">
                                         <i class="ti ti-device-floppy"></i>
                                         <span>Perbarui User</span>
                                     </button>
-                                    <a href="{{ route('user.index') }}" class="btn btn-light border px-4 py-2">Batal</a>
+                                    <a href="{{ route('admin.user.index') }}" class="btn btn-light border px-4 py-2">Batal</a>
                                 </div>
                             </form>
                         </div>
@@ -149,4 +196,27 @@
 
         </div>
         <!-- end main content -->
+    </main>
+@endsection
+
+@section('scripts')
+<script>
+    function previewProfilePicture(event) {
+        const input = event.target;
+        const container = document.getElementById('profilePreviewContainer');
+        const img = document.getElementById('profilePreviewImg');
+
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                img.src = e.target.result;
+                container.classList.remove('d-none');
+            };
+            reader.readAsDataURL(input.files[0]);
+        } else {
+            img.src = '#';
+            container.classList.add('d-none');
+        }
+    }
+</script>
 @endsection

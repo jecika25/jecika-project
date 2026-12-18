@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\PelangganController;
 use App\Http\Controllers\MenuCateringController;
@@ -14,7 +15,7 @@ use App\Http\Controllers\Guest\MenuGuestController;
 |--------------------------------------------------------------------------
 */
 
-// 1. Guest / Public Routes
+// Guest / Public Routes
 Route::get('/', [MenuCateringController::class, 'guestIndex'])->name('guest.home');
 Route::get('/menu', [MenuCateringController::class, 'guestIndex'])->name('guest.menu');
 Route::post('/pesan-menu', [MenuCateringController::class, 'submitOrder'])->name('guest.order');
@@ -22,13 +23,12 @@ Route::get('/nota/{kode_pesanan}', [MenuCateringController::class, 'showNota'])-
 // Route untuk Halaman Guest (Daftar Menu Catering)
 Route::get('/menu-catering', [MenuGuestController::class, 'index'])->name('guest.menu.index');
 
-// Auth Routes (Soal 1 & Soal 2 & Pertemuan 11)
 Route::get('/auth', [AuthController::class, 'showLogin'])->name('login');
 Route::get('/login', [AuthController::class, 'showLogin']);
 Route::post('/auth', [AuthController::class, 'login'])->name('login.process');
 Route::post('/login', [AuthController::class, 'login']);    
 
-// Google OAuth Routes (Pertemuan 12 - Laravel Socialite)
+// Google OAuth Routes 
 Route::get('/auth/redirect-google', [AuthController::class, 'redirectToGoogle'])->name('redirect.google');
 Route::get('/google/callback', [AuthController::class, 'handleGoogleCallback'])->name('google.callback');
 
@@ -36,15 +36,20 @@ Route::get('/google/callback', [AuthController::class, 'handleGoogleCallback'])-
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
 Route::post('/register', [AuthController::class, 'register'])->name('register.process');
 
-// Route Lupa Password & Reset Password via Email
+// Route Lupa Password
 Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->name('password.update');
-Route::get('/reset-password/{token}', [AuthController::class, 'showResetPassword'])->name('password.reset');
-Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('password.reset.update');
 
-// Route Logout (Mendukung POST dan GET dari URL browser)
+// Route Logout
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::get('/logout', [AuthController::class, 'logout']);
+
+// Profil & Update Photo Profile User Login (Admin & Pelanggan)
+Route::middleware(['auth'])->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile/picture', [ProfileController::class, 'destroyPicture'])->name('profile.picture.destroy');
+});
 
 // 2. Admin Routes (Diproteksi CheckRole:Admin)
 Route::prefix('admin')->name('admin.')->middleware(['checkrole:Admin'])->group(function () {

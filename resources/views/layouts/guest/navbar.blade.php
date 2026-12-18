@@ -34,8 +34,13 @@
 
                 @auth
                     <div class="nav-item dropdown d-inline-block">
-                        <a href="#" class="btn btn-outline-dark py-2 px-3 rounded-pill dropdown-toggle fw-semibold" data-bs-toggle="dropdown">
-                            <i class="fas fa-user-circle text-primary me-1"></i> {{ Str::limit(Auth::user()->name, 12) }}
+                        <a href="#" class="btn btn-outline-dark py-2 px-3 rounded-pill dropdown-toggle fw-semibold d-inline-flex align-items-center gap-1" data-bs-toggle="dropdown">
+                            @if(Auth::user()->profile_picture_url)
+                                <img src="{{ Auth::user()->profile_picture_url }}" alt="{{ Auth::user()->name }}" class="rounded-circle border" style="width: 24px; height: 24px; object-fit: cover;">
+                            @else
+                                <i class="fas fa-user-circle text-primary"></i>
+                            @endif
+                            <span>{{ Str::limit(Auth::user()->name, 12) }}</span>
                             <span class="badge bg-primary ms-1">{{ Auth::user()->role }}</span>
                         </a>
                         <div class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-2">
@@ -44,12 +49,15 @@
                                 <strong>{{ Auth::user()->name }}</strong>
                                 <span class="badge bg-success-subtle text-success d-block mt-1">Role: {{ Auth::user()->role }}</span>
                             </div>
+                            <a href="{{ route('profile.edit') }}" class="dropdown-item py-2">
+                                <i class="fas fa-camera me-2 text-primary"></i> Edit Profil & Foto
+                            </a>
                             @if(Auth::user()->role === 'Admin')
                                 <a href="{{ route('admin.menu.index') }}" class="dropdown-item py-2 text-primary fw-semibold">
                                     <i class="fas fa-lock me-2"></i> Ke Admin Area
                                 </a>
-                                <div class="dropdown-divider my-1"></div>
                             @endif
+                            <div class="dropdown-divider my-1"></div>
                             <form action="{{ route('logout') }}" method="POST" class="m-0">
                                 @csrf
                                 <button type="submit" class="dropdown-item py-2 text-danger">

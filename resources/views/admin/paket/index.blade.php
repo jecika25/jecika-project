@@ -155,7 +155,14 @@
                             {{ $pakets->firstItem() + $index }}
                         </td>
                         <td>
-                            <img src="{{ $item->foto_url }}" alt="{{ $item->nama_paket }}" class="rounded-3 shadow-sm border" style="width: 54px; height: 54px; object-fit: cover;">
+                            <div class="position-relative d-inline-block">
+                                <img src="{{ $item->foto_url }}" alt="{{ $item->nama_paket }}" class="rounded-3 shadow-sm border" style="width: 54px; height: 54px; object-fit: cover;">
+                                @if(count($item->gallery_urls) > 1)
+                                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-primary" style="font-size: 10px;">
+                                        +{{ count($item->gallery_urls) - 1 }}
+                                    </span>
+                                @endif
+                            </div>
                         </td>
                         <td>
                             <div class="fw-bold text-dark">{{ $item->nama_paket }}</div>

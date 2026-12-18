@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class MenuCatering extends Model
 {
@@ -21,6 +22,19 @@ class MenuCatering extends Model
         'minimal_porsi',
     ];
 
+    public function images(): MorphMany
+    {
+        return $this->morphMany(ProductImage::class, 'imageable');
+    }
+
+    /**
+     * Daftar URL gambar galeri menu (foto utama + multiple upload).
+     */
+    public function getGalleryUrlsAttribute(): array
+    {
+        return ProductImage::resolveMenuGalleryUrls($this->foto, $this->images);
+    }
+
     /**
      * Format harga ke Rupiah
      */
@@ -34,20 +48,6 @@ class MenuCatering extends Model
      */
     public function getFotoUrlAttribute(): string
     {
-        if ($this->foto) {
-            if (filter_var($this->foto, FILTER_VALIDATE_URL)) {
-                return $this->foto;
-            }
-            if (file_exists(public_path('uploads/menus/' . $this->foto))) {
-                return asset('uploads/menus/' . $this->foto);
-            }
-            if (file_exists(public_path('assets-guest/images/' . $this->foto))) {
-                return asset('assets-guest/images/' . $this->foto);
-            }
-            if (file_exists(public_path($this->foto))) {
-                return asset($this->foto);
-            }
-        }
-        return asset('assets-guest/images/res_img_5.jpg');
+        return $this->gallery_urls[0];
     }
 }

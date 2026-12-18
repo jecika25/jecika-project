@@ -102,19 +102,22 @@
                         @enderror
                     </div>
 
-                    <!-- Upload Foto -->
+                    <!-- Upload Foto (Single Utama + Multiple Galeri) -->
                     <div class="mb-4">
-                        <label for="foto" class="form-label fw-semibold">Foto Hidangan / Menu</label>
-                        <input type="file" name="foto" id="foto" class="form-control @error('foto') is-invalid @enderror" accept="image/*" onchange="previewImage(event)">
-                        <div class="form-text">Format yang didukung: JPG, PNG, WEBP. Maksimal 2MB. (Opsional)</div>
-                        @error('foto')
-                            <div class="invalid-feedback">{{ $message }}</div>
+                        <label for="fotos" class="form-label fw-semibold">Foto / Galeri Hidangan (Bisa Lebih dari 1 Gambar)</label>
+                        <input type="file" name="fotos[]" id="fotos" class="form-control @error('fotos') is-invalid @enderror @error('fotos.*') is-invalid @enderror" accept="image/*" multiple onchange="previewMultipleImages(event)">
+                        <div class="form-text">Pilih 1 atau beberapa gambar sekaligus (Ctrl/Shift + Klik). Format: JPG, PNG, WEBP. Maksimal 2MB per file.</div>
+                        @error('fotos')
+                            <div class="invalid-feedback d-block">{{ $message }}</div>
+                        @enderror
+                        @error('fotos.*')
+                            <div class="invalid-feedback d-block">{{ $message }}</div>
                         @enderror
 
                         <!-- Preview Container -->
                         <div class="mt-3 d-none" id="previewContainer">
-                            <label class="form-label text-muted small d-block">Preview Foto:</label>
-                            <img id="imagePreview" src="#" alt="Preview Foto" class="rounded-3 border shadow-sm" style="max-height: 180px; width: auto; object-fit: cover;">
+                            <label class="form-label text-muted small d-block">Preview Foto Terpilih:</label>
+                            <div class="d-flex flex-wrap gap-2" id="imagePreviewGrid"></div>
                         </div>
                     </div>
 
@@ -153,20 +156,28 @@
 
 @section('scripts')
 <script>
-    function previewImage(event) {
+    function previewMultipleImages(event) {
         const input = event.target;
         const previewContainer = document.getElementById('previewContainer');
-        const imagePreview = document.getElementById('imagePreview');
+        const previewGrid = document.getElementById('imagePreviewGrid');
+        previewGrid.innerHTML = '';
 
-        if (input.files && input.files[0]) {
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                imagePreview.src = e.target.result;
-                previewContainer.classList.remove('d-none');
-            }
-            reader.readAsDataURL(input.files[0]);
+        if (input.files && input.files.length > 0) {
+            Array.from(input.files).forEach(function(file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    img.className = 'rounded-3 border shadow-sm';
+                    img.style.width = '110px';
+                    img.style.height = '110px';
+                    img.style.objectFit = 'cover';
+                    previewGrid.appendChild(img);
+                };
+                reader.readAsDataURL(file);
+            });
+            previewContainer.classList.remove('d-none');
         } else {
-            imagePreview.src = "#";
             previewContainer.classList.add('d-none');
         }
     }

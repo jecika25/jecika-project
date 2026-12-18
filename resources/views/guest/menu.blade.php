@@ -202,11 +202,40 @@
                 <div class="col-lg-6 wow bounceInUp" data-wow-delay="0.1s">
                     <div class="menu-card p-3 p-md-4">
                         <div class="d-flex align-items-start gap-3">
-                            <!-- Foto Menu -->
-                            <div class="flex-shrink-0">
-                                <img src="{{ $menu->foto ? asset('uploads/menu/' . $menu->foto) : asset('assets-guest/img/hero.png') }}"
-                                     class="rounded-3 shadow-sm border"
-                                     style="width: 120px; height: 120px; object-fit: cover;">
+                            <!-- Foto / Galeri Menu -->
+                            @php
+                                $menuGallery = $menu->gallery_urls ?? [$menu->foto_url];
+                            @endphp
+                            <div class="flex-shrink-0 position-relative" style="width: 120px; height: 120px;">
+                                @if(count($menuGallery) > 1)
+                                    <div id="menuCarousel{{ $menu->id }}" class="carousel slide w-100 h-100 rounded-3 overflow-hidden shadow-sm border" data-bs-ride="false">
+                                        <div class="carousel-inner w-100 h-100">
+                                            @foreach($menuGallery as $idx => $imgUrl)
+                                                <div class="carousel-item w-100 h-100 {{ $idx === 0 ? 'active' : '' }}">
+                                                    <a href="{{ $imgUrl }}" data-lightbox="menu-{{ $menu->id }}" data-title="{{ $menu->nama_menu }}">
+                                                        <img src="{{ $imgUrl }}" alt="{{ $menu->nama_menu }}" class="w-100 h-100" style="object-fit: cover;">
+                                                    </a>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                        <button class="carousel-control-prev" type="button" data-bs-target="#menuCarousel{{ $menu->id }}" data-bs-slide="prev" style="width: 26px;">
+                                            <span class="carousel-control-prev-icon bg-dark bg-opacity-50 rounded-circle" style="width: 20px; height: 20px;"></span>
+                                        </button>
+                                        <button class="carousel-control-next" type="button" data-bs-target="#menuCarousel{{ $menu->id }}" data-bs-slide="next" style="width: 26px;">
+                                            <span class="carousel-control-next-icon bg-dark bg-opacity-50 rounded-circle" style="width: 20px; height: 20px;"></span>
+                                        </button>
+                                    </div>
+                                    <span class="position-absolute bottom-0 end-0 m-1 badge bg-dark bg-opacity-75 text-white" style="font-size: 10px; z-index: 3;">
+                                        <i class="fas fa-images me-1"></i>{{ count($menuGallery) }}
+                                    </span>
+                                @else
+                                    <a href="{{ $menu->foto_url }}" data-lightbox="menu-{{ $menu->id }}" data-title="{{ $menu->nama_menu }}">
+                                        <img src="{{ $menu->foto_url }}"
+                                             alt="{{ $menu->nama_menu }}"
+                                             class="rounded-3 shadow-sm border w-100 h-100"
+                                             style="object-fit: cover;">
+                                    </a>
+                                @endif
                             </div>
                             <!-- Detail Menu -->
                             <div class="flex-grow-1">
@@ -273,9 +302,37 @@
             @foreach($pakets as $p)
                 <div class="col-md-6 col-lg-3 wow bounceInUp" data-wow-delay="0.2s">
                     <div class="bg-white rounded-4 border overflow-hidden shadow-sm h-100 d-flex flex-column">
+                        @php
+                            $paketGallery = $p->gallery_urls ?? [$p->foto_url];
+                        @endphp
                         <div class="position-relative" style="height: 190px;">
-                            <img src="{{ $p->foto_url }}" alt="{{ $p->nama_paket }}" class="w-100 h-100" style="object-fit: cover;">
-                            <span class="position-absolute top-0 start-0 m-3 badge bg-primary text-white rounded-pill px-3 py-1">
+                            @if(count($paketGallery) > 1)
+                                <div id="paketCarousel{{ $p->id }}" class="carousel slide w-100 h-100" data-bs-ride="false">
+                                    <div class="carousel-inner w-100 h-100">
+                                        @foreach($paketGallery as $idx => $imgUrl)
+                                            <div class="carousel-item w-100 h-100 {{ $idx === 0 ? 'active' : '' }}">
+                                                <a href="{{ $imgUrl }}" data-lightbox="paket-{{ $p->id }}" data-title="{{ $p->nama_paket }}">
+                                                    <img src="{{ $imgUrl }}" alt="{{ $p->nama_paket }}" class="w-100 h-100" style="object-fit: cover;">
+                                                </a>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                    <button class="carousel-control-prev" type="button" data-bs-target="#paketCarousel{{ $p->id }}" data-bs-slide="prev">
+                                        <span class="carousel-control-prev-icon bg-dark bg-opacity-50 rounded-circle p-2"></span>
+                                    </button>
+                                    <button class="carousel-control-next" type="button" data-bs-target="#paketCarousel{{ $p->id }}" data-bs-slide="next">
+                                        <span class="carousel-control-next-icon bg-dark bg-opacity-50 rounded-circle p-2"></span>
+                                    </button>
+                                </div>
+                                <span class="position-absolute bottom-0 end-0 m-2 badge bg-dark bg-opacity-75 text-white rounded-pill px-2 py-1" style="font-size: 11px; z-index: 3;">
+                                    <i class="fas fa-images me-1"></i>{{ count($paketGallery) }} Foto
+                                </span>
+                            @else
+                                <a href="{{ $p->foto_url }}" data-lightbox="paket-{{ $p->id }}" data-title="{{ $p->nama_paket }}">
+                                    <img src="{{ $p->foto_url }}" alt="{{ $p->nama_paket }}" class="w-100 h-100" style="object-fit: cover;">
+                                </a>
+                            @endif
+                            <span class="position-absolute top-0 start-0 m-3 badge bg-primary text-white rounded-pill px-3 py-1" style="z-index: 3;">
                                 {{ $p->jenis_paket }}
                             </span>
                         </div>

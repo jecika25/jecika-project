@@ -3,12 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-use App\Notifications\ResetPasswordLinkNotification;
 use App\Notifications\WelcomeUser;
 use GuzzleHttp\Client;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -208,60 +206,11 @@ class AuthController extends Controller
     }
 
     /**
-     * Mengirimkan tautan reset password ke email user.
+     * Memproses reset password dengan password baru.
      */
     public function forgotPassword(Request $request)
     {
         $request->validate([
-            'email' => 'required|email|exists:users,email',
-        ], [
-            'email.required' => 'Alamat email wajib diisi.',
-            'email.email'    => 'Format email tidak valid.',
-            'email.exists'   => 'Email tersebut tidak terdaftar di sistem kami.',
-        ]);
-
-        $user = User::where('email', $request->email)->first();
-        $token = Str::random(64);
-
-        DB::table('password_reset_tokens')->updateOrInsert(
-            ['email' => $user->email],
-            [
-                'token'      => Hash::make($token),
-                'created_at' => now(),
-            ]
-        );
-
-        try {
-            $user->notify(new ResetPasswordLinkNotification($token));
-        } catch (\Throwable $e) {
-            Log::error('Gagal mengirim email reset password: ' . $e->getMessage());
-
-            return back()
-                ->with('error', 'Gagal mengirim email tautan reset password. Pastikan konfigurasi MAIL_* di .env (Gmail & App Password) sudah benar.')
-                ->withInput();
-        }
-
-        return back()->with('success', 'Tautan reset password telah dikirim ke email ' . $user->email . '. Silakan cek kotak masuk atau folder spam Anda.');
-    }
-
-    /**
-     * Menampilkan halaman input password baru dari tautan email.
-     */
-    public function showResetPassword(Request $request, string $token)
-    {
-        return view('layouts.guest.reset_password', [
-            'token' => $token,
-            'email' => $request->query('email', ''),
-        ]);
-    }
-
-    /**
-     * Memproses pembaruan password baru berdasarkan token dari email.
-     */
-    public function resetPassword(Request $request)
-    {
-        $request->validate([
-            'token'                 => 'required',
             'email'                 => 'required|email|exists:users,email',
             'password'              => 'required|string|min:6|confirmed',
             'password_confirmation' => 'required',
@@ -275,23 +224,13 @@ class AuthController extends Controller
             'password_confirmation.required' => 'Ulangi password baru untuk konfirmasi.',
         ]);
 
-        $record = DB::table('password_reset_tokens')->where('email', $request->email)->first();
-
-        if (!$record || !Hash::check($request->token, $record->token) || now()->diffInMinutes($record->created_at) > 60) {
-            return back()
-                ->with('error', 'Tautan reset password tidak valid atau sudah kedaluwarsa. Silakan ajukan ulang.')
-                ->withInput(['email' => $request->email]);
-        }
-
         $user = User::where('email', $request->email)->first();
         $user->update([
             'password' => Hash::make($request->password),
         ]);
 
-        DB::table('password_reset_tokens')->where('email', $request->email)->delete();
-
         return redirect()->route('login')
-            ->with('success', 'Password untuk akun ' . $user->email . ' berhasil diperbarui! Silakan login dengan password baru.');
+            ->with('success', 'Password untuk akun ' . $user->email . ' berhasil direset! Silakan login dengan password baru.');
     }
 
     /**

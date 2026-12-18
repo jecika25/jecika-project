@@ -97,9 +97,16 @@
                                     <td><span class="text-muted small">#{{ $u->id }}</span></td>
                                     <td>
                                         <div class="d-flex align-items-center gap-2">
-                                            <div class="avatar avatar-sm rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center fw-bold border" style="width: 38px; height: 38px;">
-                                                {{ strtoupper(substr($u->name, 0, 1)) }}
-                                            </div>
+                                            @if($u->profile_picture_url)
+                                                <img src="{{ $u->profile_picture_url }}"
+                                                     alt="{{ $u->name }}"
+                                                     class="rounded-circle border shadow-sm"
+                                                     style="width: 38px; height: 38px; object-fit: cover;">
+                                            @else
+                                                <div class="avatar avatar-sm rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center fw-bold border" style="width: 38px; height: 38px;">
+                                                    {{ strtoupper(substr($u->name, 0, 1)) }}
+                                                </div>
+                                            @endif
                                             <div>
                                                 <div class="fw-bold text-dark">{{ $u->name }}</div>
                                                 <small class="text-muted">ID: {{ $u->id }}</small>
